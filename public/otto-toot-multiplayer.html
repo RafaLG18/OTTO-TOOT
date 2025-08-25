@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otto Toot - Multiplayer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .game-container {
+            text-align: center;
+            background: rgba(40, 40, 40, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(128, 128, 128, 0.3);
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #4ecdc4;
+            margin-bottom: 20px;
+        }
+
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        #gameStatus {
+            font-size: 1.1em;
+            color: #4ecdc4;
+            margin-bottom: 10px;
+        }
+
+        .player-turn {
+            font-weight: bold;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .piece-selector {
+            margin-bottom: 20px;
+        }
+
+        .piece-selector button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 10px 20px;
+            margin: 0 10px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .piece-selector button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .piece-selector button.selected {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(1.1);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .cell {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+
+        .cell:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: scale(1.05);
+        }
+
+        .cell.player1 {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .cell.player2 {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .cell.winning {
+            border: 3px solid gold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .controls button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 15px 30px;
+            margin: 0 10px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .controls button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .winner-message {
+            font-size: 2em;
+            margin: 20px 0;
+            color: gold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .rules {
+            margin-top: 20px;
+            font-size: 0.9em;
+            opacity: 0.8;
+            max-width: 600px;
+        }
+
+        .pieces-count {
+            font-size: 1em;
+            margin: 15px 0;
+            opacity: 0.9;
+        }
+
+        .pieces-count div {
+            margin: 5px 0;
+        }
+
+        .messages {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            max-width: 500px;
+        }
+
+        .message-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #4ecdc4;
+        }
+
+        .message-content {
+            min-height: 20px;
+            font-size: 0.95em;
+        }
+
+        .connection-info {
+            font-size: 0.9em;
+            opacity: 0.7;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>OTTO TOOT</h1>
+        <div class="subtitle">Multiplayer Online</div>
+        
+        <div class="game-info">
+            <div id="gameStatus">Conectando...</div>
+            <div class="player-turn" id="playerTurn">Aguardando conexão</div>
+            <div class="piece-selector" id="pieceSelector" style="display: none;">
+                <button id="pieceO">O</button>
+                <button id="pieceT">T</button>
+            </div>
+            <div class="pieces-count" id="piecesCount">
+                <div>Jogador 1: <span id="player1Count">12 peças restantes</span></div>
+                <div>Jogador 2: <span id="player2Count">12 peças restantes</span></div>
+            </div>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="message-title">Mensagens:</div>
+            <div class="message-content" id="messageContent">Aguardando jogadores...</div>
+        </div>
+
+        <div class="winner-message" id="winnerMessage"></div>
+
+        <div class="board" id="board"></div>
+
+        <div class="controls">
+            <button onclick="resetGame()">Novo Jogo</button>
+            <button onclick="toggleRules()">Regras</button>
+        </div>
+
+        <div class="rules" id="rules" style="display: none;">
+            <h3>Como Jogar (Multiplayer):</h3>
+            <p>• Aguarde outro jogador se conectar</p>
+            <p>• Cada jogador escolhe uma peça (O ou T) na sua vez</p>
+            <p>• Clique em uma coluna para soltar a peça</p>
+            <p>• Objetivo: Formar "OTTO" ou "TOOT" em qualquer direção</p>
+            <p>• Horizontal, vertical ou diagonal</p>
+            <p>• O primeiro a formar uma sequência vence!</p>
+        </div>
+
+        <div class="connection-info">
+            <p>Sala: game1 | Abra esta página em outra aba para testar</p>
+        </div>
+    </div>
+
+    <script type="module" src="js/game-controller.js"></script>
+</body>
+</html>
